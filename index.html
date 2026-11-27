@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>القرآن الكريم</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#0f2b24;color:#fff}
+header{padding:20px;text-align:center;background:#0a1f1a;position:sticky;top:0}
+h1{margin:0;font-size:28px;color:#e8c873}
+p{color:#ccc}
+input{width:90%;max-width:500px;padding:12px;border-radius:12px;border:0;margin-top:10px;font-size:16px;text-align:center}
+#list{padding:15px;display:grid;gap:10px;max-width:700px;margin:auto}
+.card{background:#173a31;padding:15px;border-radius:15px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.card b{font-size:18px}.card span{color:#e8c873}
+#reader{padding:15px;max-width:750px;margin:auto;display:none}
+.ayah{background:#fff;color:#222;padding:15px;border-radius:12px;margin-bottom:10px;font-size:22px;line-height:2;text-align:center}
+button{padding:12px 20px;border:0;border-radius:12px;background:#e8c873;font-weight:bold;cursor:pointer}
+.back{background:#fff;color:#000;margin-bottom:15px}
+audio{width:100%;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>📖 القرآن الكريم</h1>
+<p>114 سورة - اضغط على أي سورة للقراءة والاستماع</p>
+<input id="search" placeholder="ابحث عن سورة... مثل البقرة">
+</header>
+<div id="list"></div>
+<div id="reader">
+<button class="back" onclick="showList()">⬅ رجوع</button>
+<h2 id="sName" style="text-align:center"></h2>
+<audio id="audio" controls></audio>
+<div id="ayahs"></div>
+<button class="back" onclick="showList()">⬅ رجوع</button>
+</div>
+<script>
+let all=[];
+async function load(){
+let r=await fetch('https://api.alquran.cloud/v1/surah');
+let j=await r.json(); all=j.data; render(all);
+}
+function render(data){
+document.getElementById('list').innerHTML=data.map(s=>`<div class="card" onclick="openSurah(${s.number},'${s.name}')"><div><b>${s.number}. ${s.name}</b><div style="color:#aaa;font-size:13px">${s.englishName} - ${s.numberOfAyahs} آية - ${s.revelationType==='Meccan'?'مكية':'مدنية'}</div></div><span>▶</span></div>`).join('');
+}
+async function openSurah(n,name){
+document.getElementById('list').style.display='none';
+document.getElementById('reader').style.display='block';
+document.getElementById('sName').textContent=name;
+document.getElementById('audio').src=`https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${n}.mp3`;
+let r=await fetch(`https://api.alquran.cloud/v1/surah/${n}`);
+let j=await r.json();
+document.getElementById('ayahs').innerHTML=j.data.ayahs.map(a=>`<div class="ayah">${a.text} <span style="color:#b78a1a">﴿${a.numberInSurah}﴾</span></div>`).join('');
+window.scrollTo(0,0);
+}
+function showList(){document.getElementById('reader').style.display='none';document.getElementById('list').style.display='grid';}
+document.getElementById('search').addEventListener('input',e=>{
+let v=e.target.value; render(all.filter(s=>s.name.includes(v)||s.englishName.toLowerCase().includes(v.toLowerCase())));
+});
+load();
+</script>
+</body>
+</html>
