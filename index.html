@@ -7,4 +7,123 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui;background:#FFF8E7;color:#222}
-header{background:linear-gradient(135deg,#0F766E
+header{background:linear-gradient(135deg,#0F766E,#D4A017);color:#fff;padding:18px;text-align:center}
+header h1{margin:0;font-size:28px}
+.controls{padding:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:#fff;position:sticky;top:0;z-index:9}
+select,button{padding:11px 12px;border-radius:12px;border:1px solid #ddd;font-size:15px}
+button{background:#0F766E;color:#fff;border:none;cursor:pointer}
+button.gold{background:#D4A017;color:#111}
+button.outline{background:#fff;color:#0F766E;border:1px solid #0F766E}
+#surahs{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.surah{background:#fff;border:2px solid #F0D9A0;border-radius:16px;padding:12px;text-align:center;cursor:pointer}
+#reader{display:none;padding:12px;padding-bottom:130px}
+.ayah{font-size:27px;line-height:2.25;padding:14px 12px;margin:10px 0;border-radius:16px;cursor:pointer}
+.ayah.active{border:2px solid #0F766E}
+.tafsir{display:none;background:#FFF3CD;padding:10px;border-radius:10px;font-size:16px;line-height:1.8;margin-top:10px}
+.tafsir.show{display:block}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#111827;color:#fff;padding:10px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+#offline{ display:none; text-align:center; background:#FEF3C7; padding:8px; font-size:14px; }
+</style>
+</head>
+<body>
+<header><h1>📖 ختمة</h1><p>حفظ • تلاوة • تفسير الميسر • 7 قراء • بدون نت بعد التحميل</p></header>
+<div id="offline">📴 أنت بدون نت - جاري فتح المحفوظ</div>
+<div class="controls">
+<select id="reciter">
+<option value="ar.alafasy">مشاري العفاسي</option>
+<option value="ar.abdulbasitmurattal">عبد الباسط عبد الصمد</option>
+<option value="ar.abdulrahmanalsudais">عبد الرحمن السديس</option>
+<option value="ar.husary">محمود الحصري</option>
+<option value="ar.mahermuaiqly">ماهر المعيقلي</option>
+<option value="ar.minshawi">محمد صديق المنشاوي</option>
+<option value="ar.aymanswoaid">أيمن سويد</option>
+</select>
+<select id="repeat"><option value="1">تكرار: مرة</option><option value="3">تكرار: 3</option><option value="5">تكرار: 5</option><option value="10">تكرار: 10</option><option value="999">تكرار: بدون توقف</option></select>
+<button class="gold" onclick="resume()">📌 أكمل من حيث وقفت</button>
+<button onclick="setReminder()">⏰ تذكير الورد اليومي</button>
+</div>
+<div id="surahs"><p style="text-align:center">جارٍ تحميل السور...</p></div>
+<div id="reader">
+<button class="outline" onclick="back()">⬅ رجوع للسور</button>
+<h2 id="sname"></h2><div id="ayahs"></div>
+</div>
+<div class="bar">
+<button onclick="prevAyah()">⏮ آية</button>
+<button id="playBtn" onclick="togglePlay()">▶ تشغيل</button>
+<button onclick="nextAyah()">آية ⏭</button>
+<span id="status">اختر سورة وآية للبدء</span>
+<audio id="audio"></audio>
+</div>
+<script>
+let currentSurah=1,currentAyah=0,ayahs=[],playing=false,playTimes=0;
+const colors=["#FFE3E3","#E3F2FF","#E6FFE6","#FFF3CD","#F3E8FF","#FFE8F5","#E0FFF4","#FFF0D9"];
+function saveCache(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function loadCache(k){try{let s=localStorage.getItem(k); return s?JSON.parse(s):null}catch(e){return null}}
+async function fetchJSON(url,cacheKey){
+  try{
+    let r=await fetch(url); let j=await r.json();
+    saveCache(cacheKey,j); document.getElementById('offline').style.display='none'; return j;
+  }catch(e){
+    document.getElementById('offline').style.display='block';
+    let c=loadCache(cacheKey); if(c) return c; throw e;
+  }
+}
+async function loadSurahs(){
+  try{
+    let j=await fetchJSON('https://api.alquran.cloud/v1/surah','khatma_surahs');
+    document.getElementById('surahs').innerHTML=j.data.map(s=>'<div class="surah" onclick="openSurah('+s.number+')"><b>'+s.name+'</b><br><span>'+s.englishName+' • '+s.numberOfAyahs+' آية</span></div>').join('');
+  }catch(e){ document.getElementById('surahs').innerHTML='<p style="text-align:center">النت ضعيف، افتح سورة حملتها من قبل</p>'; }
+}
+async function openSurah(n){
+  currentSurah=n; currentAyah=0;
+  document.getElementById('surahs').style.display='none';
+  document.getElementById('reader').style.display='block';
+  document.getElementById('ayahs').innerHTML='<p style="text-align:center">جارٍ تحميل السورة...</p>';
+  let rec=document.getElementById('reciter').value;
+  try{
+    let a=await fetchJSON('https://api.alquran.cloud/v1/surah/'+n+'/'+rec,'khatma_surah_'+n+'_'+rec);
+    let t=await fetchJSON('https://api.alquran.cloud/v1/surah/'+n+'/ar.muyassar','khatma_tafsir_'+n);
+    ayahs=a.data.ayahs; let tafs=t.data.ayahs;
+    document.getElementById('sname').textContent=a.data.name+' - '+a.data.englishName;
+    let out='';
+    for(let i=0;i<ayahs.length;i++){
+      out+='<div class="ayah" id="ay-'+i+'" style="background:'+colors[i%colors.length]+'" onclick="selectAyah('+i+')">'+ayahs[i].text+' ﴿'+ayahs[i].numberInSurah+'﴾<div class="tafsir" id="tf-'+i+'"><b>📖 تفسير الميسر:</b><br>'+(tafs[i]?tafs[i].text:'')+'<br><br><button onclick="event.stopPropagation();hideAyah('+i+')">👁️ إخفاء الآية للمراجعة</button> <button onclick="event.stopPropagation();bookmark('+i+')">📌 احفظ مكاني هنا</button></div></div>';
+    }
+    document.getElementById('ayahs').innerHTML=out; window.scrollTo(0,0);
+  }catch(e){ document.getElementById('ayahs').innerHTML='<p>ما قدرت أحمل السورة، تأكد من النت</p>'; }
+}
+function selectAyah(i){
+  currentAyah=i;
+  document.querySelectorAll('.ayah').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.tafsir').forEach(e=>e.classList.remove('show'));
+  let el=document.getElementById('ay-'+i); if(!el) return;
+  el.classList.add('active');
+  let tf=document.getElementById('tf-'+i); if(tf) tf.classList.add('show');
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+  document.getElementById('status').textContent='الآية '+(i+1)+' / '+ayahs.length;
+  playCurrent();
+}
+function hideAyah(i){let el=document.getElementById('ay-'+i); el.style.opacity=(el.style.opacity=='0.08')?'1':'0.08';}
+function bookmark(i){saveCache('khatma_last',{surah:currentSurah,ayah:i}); alert('تم حفظ مكانك 📌 سورة '+currentSurah+' آية '+(i+1));}
+function resume(){let o=loadCache('khatma_last'); if(!o){alert('لسه ما حفظت مكان، افتح سورة واضغط حفظ مكاني');return;} openSurah(o.surah).then(()=>setTimeout(()=>selectAyah(o.ayah),700));}
+function back(){document.getElementById('reader').style.display='none';document.getElementById('surahs').style.display='grid'; document.getElementById('audio').pause(); playing=false;}
+function setReminder(){
+  let t=prompt('اكتب وقت الورد اليومي مثل 05:30');
+  if(t){ saveCache('khatma_reminder',t); alert('تم ✅ بذكرك كل يوم الساعة '+t+' بالورد'); checkReminder(); }
+}
+function checkReminder(){
+  let t=loadCache('khatma_reminder'); if(!t) return;
+  let now=new Date(); let hh=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(hh===t){ alert('⏰ موعد وردك اليومي - يلا نكمل ختمتك'); }
+}
+setInterval(checkReminder,60000);
+let audio=document.getElementById('audio');
+function playCurrent(){if(!ayahs[currentAyah])return; audio.src=ayahs[currentAyah].audio; playTimes=0; audio.play(); playing=true; document.getElementById('playBtn').textContent='⏸ إيقاف'; document.getElementById('status').textContent='تشغيل الآية '+(currentAyah+1)+' • تكرار '+document.getElementById('repeat').value;}
+function togglePlay(){if(!ayahs.length) return; if(playing){audio.pause(); playing=false; document.getElementById('playBtn').textContent='▶ تشغيل';}else{audio.play(); playing=true; document.getElementById('playBtn').textContent='⏸ إيقاف';}}
+audio.onended=function(){playTimes++; let rep=parseInt(document.getElementById('repeat').value,10); if(playTimes<rep){audio.play(); return;} if(currentAyah<ayahs.length-1){currentAyah++; selectAyah(currentAyah);}else{alert('ما شاء الله خلصت السورة 🎉');}};
+function nextAyah(){if(currentAyah<ayahs.length-1){currentAyah++; selectAyah(currentAyah);}}
+function prevAyah(){if(currentAyah>0){currentAyah--; selectAyah(currentAyah);}}
+loadSurahs();
+</script>
+</body>
+</html>
