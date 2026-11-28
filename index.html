@@ -38,21 +38,24 @@ button.outline{background:#fff;color:#0F766E;border:1px solid #0F766E}
 <option value="ar.minshawi">محمد صديق المنشاوي</option>
 <option value="ar.aymanswoaid">ايمن سويد</option>
 </select>
-<select id="repeat"><option value="1">تكرار: مرة</option><option value="3">تكرار: 3</option><option value="5">تكرار: 5</option><option value="10">تكرار: 10</option><option value="999">تكرار: بدون توقف</option></select>
+<select id="repeat"><option value="1">تكرار: مرة - قراءة متواصلة</option><option value="3">تكرار: 3</option><option value="5">تكرار: 5</option><option value="10">تكرار: 10</option><option value="999">تكرار: بدون توقف</option></select>
 <button class="gold" onclick="resume()">اكمل من حيث وقفت</button>
 <button onclick="setReminder()">تذكير الورد اليومي</button>
 </div>
 <div id="surahs"><p style="text-align:center">جارٍ تحميل السور...</p></div>
 <div id="reader">
 <button class="outline" onclick="back()">رجوع للسور</button>
-<h2 id="sname"></h2><div id="ayahs"></div>
+<h2 id="sname"></h2>
+<button class="gold" onclick="playAll()" style="width:100%;margin-bottom:10px">▶ تشغيل السورة كاملة بدون توقف</button>
+<div id="ayahs"></div>
 </div>
 <div class="bar">
 <button onclick="prevAyah()">اية سابقة</button>
 <button id="playBtn" onclick="togglePlay()">تشغيل</button>
 <button onclick="nextAyah()">اية تالية</button>
 <span id="status">اختر سورة واية للبدء</span>
-<audio id="audio"></audio>
+<audio id="audio" preload="auto"></audio>
+<audio id="audioNext" preload="auto" style="display:none"></audio>
 </div>
 <script>
 let currentSurah=1,currentAyah=0,ayahs=[],playing=false,playTimes=0;
@@ -86,8 +89,7 @@ out+='<div class="ayah" id="ay-'+i+'" style="background:'+colors[i%colors.length
 document.getElementById('ayahs').innerHTML=out;window.scrollTo(0,0);
 }catch(e){document.getElementById('ayahs').innerHTML='<p>ما قدرت احمل السورة، تاكد من النت</p>';}
 }
-function selectAyah(i){
-currentAyah=i;
+function highlight(i){
 document.querySelectorAll('.ayah').forEach(e=>e.classList.remove('active'));
 document.querySelectorAll('.tafsir').forEach(e=>e.classList.remove('show'));
 let el=document.getElementById('ay-'+i);if(!el) return;
@@ -95,8 +97,13 @@ el.classList.add('active');
 let tf=document.getElementById('tf-'+i);if(tf) tf.classList.add('show');
 el.scrollIntoView({behavior:'smooth',block:'center'});
 document.getElementById('status').textContent='الاية '+(i+1)+' / '+ayahs.length;
-playCurrent();
 }
+function preloadNext(i){
+let nxt=document.getElementById('audioNext');
+if(i+1<ayahs.length){nxt.src=ayahs[i+1].audio;nxt.load();}
+}
+function selectAyah(i){currentAyah=i;highlight(i);playCurrent();}
+function playAll(){currentAyah=0;highlight(0);playCurrent();}
 function hideAyah(i){let el=document.getElementById('ay-'+i);el.style.opacity=(el.style.opacity=='0.08')?'1':'0.08';}
 function bookmark(i){saveCache('khatma_last',{surah:currentSurah,ayah:i});alert('تم حفظ مكانك - سورة '+currentSurah+' اية '+(i+1));}
 function resume(){let o=loadCache('khatma_last');if(!o){alert('لسه ما حفظت مكان');return;}openSurah(o.surah).then(()=>setTimeout(()=>selectAyah(o.ayah),700));}
@@ -105,11 +112,22 @@ function setReminder(){let t=prompt('اكتب وقت الورد اليومي م�
 function checkReminder(){let t=loadCache('khatma_reminder');if(!t) return;let now=new Date();let hh=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');if(hh===t){alert('موعد وردك اليومي - يلا نكمل ختمتك');}}
 setInterval(checkReminder,60000);
 let audio=document.getElementById('audio');
-function playCurrent(){if(!ayahs[currentAyah])return;audio.src=ayahs[currentAyah].audio;playTimes=0;audio.play();playing=true;document.getElementById('playBtn').textContent='ايقاف';}
+function playCurrent(){
+if(!ayahs[currentAyah])return;
+audio.src=ayahs[currentAyah].audio;
+playTimes=0;
+preloadNext(currentAyah);
+audio.play().catch(()=>{});
+playing=true;document.getElementById('playBtn').textContent='ايقاف';
+}
 function togglePlay(){if(!ayahs.length) return;if(playing){audio.pause();playing=false;document.getElementById('playBtn').textContent='تشغيل';}else{audio.play();playing=true;document.getElementById('playBtn').textContent='ايقاف';}}
-audio.onended=function(){playTimes++;let rep=parseInt(document.getElementById('repeat').value,10);if(playTimes<rep){audio.play();return;}if(currentAyah<ayahs.length-1){currentAyah++;selectAyah(currentAyah);}else{alert('ما شاء الله خلصت السورة');}};
-function nextAyah(){if(currentAyah<ayahs.length-1){currentAyah++;selectAyah(currentAyah);}}
-function prevAyah(){if(currentAyah>0){currentAyah--;selectAyah(currentAyah);}}
+audio.onended=function(){
+playTimes++;let rep=parseInt(document.getElementById('repeat').value,10);
+if(playTimes<rep){audio.play();return;}
+if(currentAyah<ayahs.length-1){currentAyah++;highlight(currentAyah);playCurrent();}else{playing=false;document.getElementById('playBtn').textContent='تشغيل';alert('ما شاء الله خلصت السورة');}
+};
+function nextAyah(){if(currentAyah<ayahs.length-1){currentAyah++;highlight(currentAyah);playCurrent();}}
+function prevAyah(){if(currentAyah>0){currentAyah--;highlight(currentAyah);playCurrent();}}
 loadSurahs();
 </script>
 </body>
