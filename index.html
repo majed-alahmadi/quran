@@ -2,71 +2,100 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>القرآن الكريم</title>
-  <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#173a31">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-  <link rel="icon" href="icon.png">
+<meta name="theme-color" content="#0f7a4a">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#0f2b24;color:#fff}
-header{padding:20px;text-align:center;background:#0a1f1a;position:sticky;top:0}
-h1{margin:0;font-size:28px;color:#e8c873}
-p{color:#ccc}
-input{width:90%;max-width:500px;padding:12px;border-radius:12px;border:0;margin-top:10px;font-size:16px;text-align:center}
-#list{padding:15px;display:grid;gap:10px;max-width:700px;margin:auto}
-.card{background:#173a31;padding:15px;border-radius:15px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
-.card b{font-size:18px}.card span{color:#e8c873}
-#reader{padding:15px;max-width:750px;margin:auto;display:none}
-.ayah{background:#fff;color:#222;padding:15px;border-radius:12px;margin-bottom:10px;font-size:22px;line-height:2;text-align:center}
-button{padding:12px 20px;border:0;border-radius:12px;background:#e8c873;font-weight:bold;cursor:pointer}
-.back{background:#fff;color:#000;margin-bottom:15px}
-audio{width:100%;margin:10px 0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Tahoma;background:#f7f5ee;color:#222}
+header{background:#0f7a4a;color:#fff;padding:18px 14px;text-align:center;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:24px}
+header p{margin:6px 0 0;opacity:.9;font-size:13px}
+.search{padding:12px}
+.search input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #ddd;font-size:16px;outline:none}
+.list{padding:0 12px 20px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.card b{font-size:17px}
+.card span{color:#777;font-size:13px}
+.num{background:#e8f5ee;color:#0f7a4a;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;flex-shrink:0}
+#reader{display:none;padding:14px}
+#reader.show{display:block}
+#listWrap.hide{display:none}
+.back{background:#0f7a4a;color:#fff;border:0;padding:10px 16px;border-radius:10px;font-size:15px;cursor:pointer}
+.surahTitle{text-align:center;font-size:26px;margin:16px 0 4px}
+.basmala{text-align:center;font-size:20px;color:#0f7a4a;margin:10px 0 16px}
+.ayah{background:#fff;padding:14px;border-radius:12px;margin-bottom:10px;line-height:2;font-size:19px}
+.ayah i{color:#0f7a4a;font-style:normal;font-size:13px}
+.loading{text-align:center;padding:20px;color:#777}
 </style>
 </head>
 <body>
+
 <header>
 <h1>📖 القرآن الكريم</h1>
-<p>114 سورة - اضغط على أي سورة للقراءة والاستماع</p>
-<input id="search" placeholder="ابحث عن سورة... مثل البقرة">
+<p>القرآن الكريم كاملاً - 114 سورة</p>
 </header>
-<div id="list"></div>
-<div id="reader">
-<button class="back" onclick="showList()">⬅ رجوع</button>
-<h2 id="sName" style="text-align:center"></h2>
-<audio id="audio" controls></audio>
-<div id="ayahs"></div>
-<button class="back" onclick="showList()">⬅ رجوع</button>
+
+<div id="listWrap">
+<div class="search"><input id="q" placeholder="ابحث عن سورة... مثل: يس، الكهف، البقرة"></div>
+<div class="list" id="list"><div class="loading">جاري تحميل السور...</div></div>
 </div>
+
+<div id="reader">
+<button class="back" onclick="goBack()">← رجوع للسور</button>
+<div class="surahTitle" id="sTitle"></div>
+<div class="basmala" id="basmala"></div>
+<div id="ayahs"></div>
+</div>
+
 <script>
-let all=[];
+let allSurahs = [];
 async function load(){
-let r=await fetch('https://api.alquran.cloud/v1/surah');
-let j=await r.json(); all=j.data; render(all);
+  try{
+    let r = await fetch('https://api.alquran.cloud/v1/meta');
+    let j = await r.json();
+    allSurahs = j.data.surahs.references;
+    render(allSurahs);
+  }catch(e){
+    document.getElementById('list').innerHTML = '<div class="loading">ما قدرنا نحمل السور، تأكد من النت وحاول مرة ثانية</div>';
+  }
 }
-function render(data){
-document.getElementById('list').innerHTML=data.map(s=>`<div class="card" onclick="openSurah(${s.number},'${s.name}')"><div><b>${s.number}. ${s.name}</b><div style="color:#aaa;font-size:13px">${s.englishName} - ${s.numberOfAyahs} آية - ${s.revelationType==='Meccan'?'مكية':'مدنية'}</div></div><span>▶</span></div>`).join('');
+function render(arr){
+  document.getElementById('list').innerHTML = arr.map(s=>`
+    <div class="card" onclick="openSurah(${s.number},'${s.name}')">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="num">${s.number}</div>
+        <div><b>${s.name}</b><br><span>${s.englishName} - ${s.numberOfAyahs} آية - ${s.revelationType==='Meccan'?'مكية':'مدنية'}</span></div>
+      </div>
+      <div style="font-size:22px">›</div>
+    </div>`).join('');
 }
-async function openSurah(n,name){
-document.getElementById('list').style.display='none';
-document.getElementById('reader').style.display='block';
-document.getElementById('sName').textContent=name;
-document.getElementById('audio').src=`https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${n}.mp3`;
-let r=await fetch(`https://api.alquran.cloud/v1/surah/${n}`);
-let j=await r.json();
-document.getElementById('ayahs').innerHTML=j.data.ayahs.map(a=>`<div class="ayah">${a.text} <span style="color:#b78a1a">﴿${a.numberInSurah}﴾</span></div>`).join('');
-window.scrollTo(0,0);
-}
-function showList(){document.getElementById('reader').style.display='none';document.getElementById('list').style.display='grid';}
-document.getElementById('search').addEventListener('input',e=>{
-let v=e.target.value; render(all.filter(s=>s.name.includes(v)||s.englishName.toLowerCase().includes(v.toLowerCase())));
+document.getElementById('q').addEventListener('input', e=>{
+  let v = e.target.value.trim();
+  if(!v) return render(allSurahs);
+  render(allSurahs.filter(s=> s.name.includes(v) || s.englishName.toLowerCase().includes(v.toLowerCase())));
 });
+async function openSurah(n, name){
+  document.getElementById('listWrap').classList.add('hide');
+  document.getElementById('reader').classList.add('show');
+  document.getElementById('sTitle').textContent = name;
+  document.getElementById('basmala').textContent = n===1||n===9 ? '' : 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+  document.getElementById('ayahs').innerHTML = '<div class="loading">جاري تحميل الآيات...</div>';
+  window.scrollTo(0,0);
+  let r = await fetch('https://api.alquran.cloud/v1/surah/'+n);
+  let j = await r.json();
+  document.getElementById('ayahs').innerHTML = j.data.ayahs.map(a=>`<div class="ayah">${a.text} <i>﴿${a.numberInSurah}﴾</i></div>`).join('');
+}
+function goBack(){
+  document.getElementById('reader').classList.remove('show');
+  document.getElementById('listWrap').classList.remove('hide');
+  window.scrollTo(0,0);
+}
 load();
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js'); }
 </script>
 </body>
-  <script>
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js');
-}
-</script>
 </html>
