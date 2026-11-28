@@ -1,15 +1,18 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ختمة</title></head>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khatma</title>
+</head>
 <body style="margin:0;font-family:system-ui;background:#FFF8E7;text-align:center">
-<h1 style="background:#0F766E;color:#fff;padding:20px;margin:0">📖 ختمة</h1>
-<p>إذا شفت هذا الكلام، معناه الموقع يفتح ✅</p>
-<button onclick="alert('الصوت يشتغل')">▶ جرب الزر</button>
-<div id="surahs">جارٍ التحميل...</div>
+<h1 style="background:#0F766E;color:#fff;padding:20px;margin:0">Khatma</h1>
+<p>OK - Site is working</p>
+<div id="box">Loading...</div>
 <script>
 fetch('https://api.alquran.cloud/v1/surah').then(r=>r.json()).then(j=>{
-document.getElementById('surahs').innerHTML=j.data.slice(0,10).map(s=>'<p>'+s.name+'</p>').join('');
-}).catch(e=>{document.getElementById('surahs').innerHTML='النت ضعيف'});
+document.getElementById('box').innerHTML=j.data.slice(0,5).map(s=>'<p>'+s.name+'</p>').join('');
+});
 </script>
 </body>
 </html>
