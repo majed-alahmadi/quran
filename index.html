@@ -63,4 +63,9 @@ let v=e.target.value; render(all.filter(s=>s.name.includes(v)||s.englishName.toL
 load();
 </script>
 </body>
+  <script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
 </html>
