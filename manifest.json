@@ -1,32 +1,20 @@
 {
-  "name": "القرآن الكريم - Majed",
+  "name": "القرآن الكريم",
   "short_name": "القرآن",
-  "description": "موقع القرآن الكريم كاملا - قراءة واستماع",
-  "start_url": "/quran/",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#0B3D2E",
-  "theme_color": "#0B3D2E",
-  "orientation": "portrait",
-  "dir": "rtl",
-  "lang": "ar",
+  "background_color": "#ffffff",
+  "theme_color": "#0f7a4a",
   "icons": [
     {
       "src": "icon.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
       "src": "icon.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "type": "image/png"
     }
   ]
 }
