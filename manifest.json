@@ -1,0 +1,20 @@
+{
+  "name": "القرآن الكريم - Majed",
+  "short_name": "القرآن",
+  "description": "موقع القرآن الكريم كاملاً - قراءة واستماع",
+  "start_url": "/quran/",
+  "display": "standalone",
+  "background_color": "#0B3D2E",
+  "theme_color": "#0B3D2E",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
