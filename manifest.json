@@ -1,7 +1,7 @@
 {
   "name": "القرآن الكريم - Majed",
   "short_name": "القرآن",
-  "description": "قراءة واستماع كاملة",
+  "description": "موقع القرآن الكريم كاملا - قراءة واستماع",
   "start_url": "/quran/",
   "display": "standalone",
   "background_color": "#0B3D2E",
